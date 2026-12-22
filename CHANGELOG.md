@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- PostgreSQL `ArrayField` support: values are described as JSON arrays instead of strings, which did not match
+  the arrays the list and get tools return. `SimpleArrayField` and
+  `SplitArrayField` input schemas are `{"type": "array", "items": ...}` built from the base field (choices
+  become `oneOf` items, `max_length`/`min_length`/`size` become `maxItems`/`minItems`), read schemas are
+  arrays of the base field's schema, and `create_*`, `update_*` and bulk edits accept a JSON list (a
+  delimited string is still accepted). `django.contrib.postgres` is never imported by the library.
+
 ## [0.3.0] - 2026-12-18
 
 Smaller and stricter `tools/list`: on the demo app, 185 KB to 78 KB in `per_model` mode, with the model and

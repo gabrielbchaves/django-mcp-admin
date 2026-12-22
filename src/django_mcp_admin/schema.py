@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import sys
 from typing import TYPE_CHECKING, Any
 
 from django import forms
@@ -43,6 +44,47 @@ FILE_SCHEMA: dict[str, Any] = {
     "required": ["filename", "content"],
     "additionalProperties": False,
 }
+
+
+def postgres_array_form_fields() -> tuple[type[forms.Field], ...]:
+    """Return the ``django.contrib.postgres`` array form field classes, if that module is loaded."""
+    module = sys.modules.get("django.contrib.postgres.forms.array")
+    if module is None:
+        return ()
+
+    return (module.SimpleArrayField, module.SplitArrayField)
+
+
+def is_postgres_array_model_field(field: object) -> bool:
+    """Tell whether ``field`` is a ``django.contrib.postgres`` ``ArrayField``, without importing it."""
+    module = sys.modules.get("django.contrib.postgres.fields.array")
+    return module is not None and isinstance(field, module.ArrayField)
+
+
+def _array_schema(field: forms.Field) -> dict[str, Any]:
+    base_field: forms.Field = field.base_field  # type: ignore[attr-defined]
+    items = _base_schema(base_field)
+    if isinstance(base_field, forms.CharField) and not isinstance(base_field, forms.JSONField):
+        if base_field.max_length is not None:
+            items["maxLength"] = int(base_field.max_length)
+
+        if base_field.min_length is not None:
+            items["minLength"] = int(base_field.min_length)
+
+    schema: dict[str, Any] = {"type": "array", "items": items}
+    if isinstance(base_field, forms.ChoiceField):
+        schema["uniqueItems"] = True
+
+    _apply_validators(items, base_field.validators)
+    max_items = getattr(field, "size", None) or getattr(field, "max_length", None)
+    if max_items is not None:
+        schema["maxItems"] = int(max_items)
+
+    min_items = getattr(field, "min_length", None)
+    if min_items is not None:
+        schema["minItems"] = int(min_items)
+
+    return schema
 
 
 def model_field_schema(field: models.Field[Any, Any] | None) -> dict[str, Any]:
@@ -142,6 +184,9 @@ def _ip_format(field: forms.Field) -> dict[str, str]:
 
 
 def _base_schema(field: forms.Field) -> dict[str, Any]:  # noqa: C901, PLR0911, PLR0912
+    if isinstance(field, postgres_array_form_fields()):
+        return _array_schema(field)
+
     match field:
         case forms.FileField():
             return dict(FILE_SCHEMA)
@@ -198,14 +243,17 @@ def form_field_schema(  # noqa: C901, PLR0912
 ) -> dict[str, Any]:
     """Build the JSON Schema of the value a form field accepts."""
     schema = _base_schema(field)
+    is_array = isinstance(field, postgres_array_form_fields())
     extra_validators = list(field.validators)
     if model_field is not None and not isinstance(field, forms.ModelChoiceField | forms.FileField):
         extra_validators.extend(model_field.validators)
 
-    if not isinstance(field, forms.ModelChoiceField | forms.FileField | forms.ChoiceField | forms.JSONField):
+    if not is_array and not isinstance(
+        field, forms.ModelChoiceField | forms.FileField | forms.ChoiceField | forms.JSONField
+    ):
         _apply_validators(schema, extra_validators)
 
-    if isinstance(field, forms.CharField) and not isinstance(field, forms.JSONField):
+    if isinstance(field, forms.CharField) and not isinstance(field, forms.JSONField) and not is_array:
         if field.max_length is not None:
             schema["maxLength"] = int(field.max_length)
 
