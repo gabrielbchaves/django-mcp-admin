@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   become `oneOf` items, `max_length`/`min_length`/`size` become `maxItems`/`minItems`), read schemas are
   arrays of the base field's schema, and `create_*`, `update_*` and bulk edits accept a JSON list (a
   delimited string is still accepted). `django.contrib.postgres` is never imported by the library.
+- Bundled `django-mcp-admin` agent skill (`.agents/skills/` inside the package, [Library Skills](https://library-skills.io)
+  convention): setup, configuration and a checklist of the model and admin metadata exposed to MCP clients.
+  Install it with `uvx library-skills`.
 
 ## [0.3.0] - 2026-12-18
 
