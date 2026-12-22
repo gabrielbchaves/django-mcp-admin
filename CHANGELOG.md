@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-22
+
 ### Added
 
 - PostgreSQL `ArrayField` support: values are described as JSON arrays instead of strings, which did not match
@@ -184,7 +186,8 @@ Security release following an audit. Run `python manage.py migrate` after upgrad
   registration, authorization code with PKCE through the admin login, rotating refresh tokens and revocation.
 - Add `mcp_urls()` to mount the endpoint, OAuth endpoints and `.well-known` documents.
 
-[Unreleased]: https://github.com/gabrielbchaves/django-mcp-admin/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/gabrielbchaves/django-mcp-admin/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/gabrielbchaves/django-mcp-admin/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/gabrielbchaves/django-mcp-admin/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/gabrielbchaves/django-mcp-admin/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/gabrielbchaves/django-mcp-admin/compare/v0.1.1...v0.1.2
