@@ -496,6 +496,18 @@ DJANGO_MCP_ADMIN = {
   contents and tokens are kept out of Django error reports (`sensitive_variables`). Responses are sent with
   `Cache-Control: no-store`.
 
+## Agent skill
+
+The package bundles an agent skill (`django_mcp_admin/.agents/skills/django-mcp-admin/SKILL.md`) following the
+[Library Skills](https://library-skills.io) convention. It tells coding agents how to install and configure the
+app and which model and admin metadata (docstrings, `verbose_name`, `help_text`, choices, action and column
+descriptions, `search_help_text`, ...) to fill in so MCP clients get self-describing tools. Install it into your
+project from the environment where `django-mcp-admin` is installed:
+
+```bash
+uvx library-skills            # or: uvx library-skills --claude, to also install into .claude/skills/
+```
+
 ## Development
 
 ```bash
