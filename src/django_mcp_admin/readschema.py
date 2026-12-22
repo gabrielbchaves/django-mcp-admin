@@ -7,7 +7,7 @@ from django.contrib.contenttypes.fields import GenericForeignKey
 from django.db import models
 from django.utils.html import strip_tags
 
-from .schema import INTEGER_FIELD_TYPES, model_field_schema
+from .schema import INTEGER_FIELD_TYPES, is_postgres_array_model_field, model_field_schema
 from .serialization import to_json
 
 STRING_FORMATS = {
@@ -123,6 +123,27 @@ def _value_schema(field: models.Field[Any, Any]) -> dict[str, Any]:
     return schema
 
 
+def _scalar_read_schema(field: models.Field[Any, Any]) -> dict[str, Any]:
+    if is_postgres_array_model_field(field):
+        schema: dict[str, Any] = {
+            "type": "array",
+            "items": _scalar_read_schema(field.base_field),  # type: ignore[attr-defined]
+        }
+        size = getattr(field, "size", None)
+        if size is not None:
+            schema["maxItems"] = size
+
+    elif field.choices:
+        schema = {"oneOf": _choices_schema(field)}
+    else:
+        schema = _value_schema(field)
+
+    if field.null:
+        _nullable(schema)
+
+    return schema
+
+
 def _nullable(schema: dict[str, Any]) -> None:
     if "oneOf" in schema:
         schema["oneOf"] = [*schema["oneOf"], {"type": "null"}]
@@ -140,16 +161,8 @@ def model_field_read_schema(field: models.Field[Any, Any], *, password: bool = F
         schema = {"type": "array", "items": ref_schema(field.related_model)}  # type: ignore[arg-type]
     elif field.is_relation:
         schema = ref_schema(field.related_model, nullable=field.null)  # type: ignore[arg-type]
-    elif field.choices:
-        schema = {"oneOf": _choices_schema(field)}
-        if field.null:
-            _nullable(schema)
-
     else:
-        schema = _value_schema(field)
-        if field.null:
-            _nullable(schema)
-
+        schema = _scalar_read_schema(field)
     schema["title"] = str(field.verbose_name)
     help_text = strip_tags(str(field.help_text)).strip() if field.help_text else ""
     if help_text:

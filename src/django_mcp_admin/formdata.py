@@ -19,7 +19,7 @@ from django.utils.duration import duration_string
 from django.utils.text import slugify
 from django.views.decorators.debug import sensitive_variables
 
-from .schema import editable_fields
+from .schema import editable_fields, postgres_array_form_fields
 
 if TYPE_CHECKING:
     from django.http import QueryDict
@@ -93,6 +93,22 @@ def _multiwidget_parts(widget: forms.MultiWidget, value: Any) -> list[Any]:
     return list(widget.decompress(parsed) or [])
 
 
+def _encode_array(
+    field: forms.Field, html_name: str, value: list[Any] | tuple[Any, ...], post: QueryDict
+) -> None:
+    if any(isinstance(item, dict | list | tuple) for item in value):
+        msg = f"Field {html_name!r} expects a list of scalar values."
+        raise FormDataError(msg)
+
+    items = [to_post_value(item) for item in value]
+    if hasattr(field, "delimiter"):
+        post[html_name] = field.delimiter.join(items)
+        return
+
+    for index, item in enumerate(items):
+        post[f"{html_name}_{index}"] = item
+
+
 @sensitive_variables()
 def encode_field(  # noqa: C901, PLR0912
     field: forms.Field, html_name: str, value: Any, post: QueryDict, files: MultiValueDict[str, Any]
@@ -124,6 +140,8 @@ def encode_field(  # noqa: C901, PLR0912
             raise FormDataError(msg)
 
         post.setlist(html_name, [to_post_value(item) for item in value or []])
+    elif isinstance(field, postgres_array_form_fields()) and isinstance(value, list | tuple):
+        _encode_array(field, html_name, value, post)
     elif isinstance(widget, forms.MultiWidget):
         for index, part in enumerate(_multiwidget_parts(widget, value)):
             post[f"{html_name}_{index}"] = to_post_value(part)
